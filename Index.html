@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TikTok Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #fe2c55;
+            --secondary: #25f4ee;
+            --dark: #000000;
+            --light: #ffffff;
+            --gray: #8a8b91;
+            --overlay: rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--dark);
+            color: var(--light);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* App Container */
+        .app {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--dark);
+            overflow: hidden;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px 20px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4), transparent);
+        }
+
+        .top-nav .tabs {
+            display: flex;
+            gap: 24px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .top-nav .tab {
+            color: var(--gray);
+            cursor: pointer;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .top-nav .tab.active {
+            color: var(--light);
+        }
+
+        .top-nav .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 3px;
+            background: var(--light);
+            border-radius: 2px;
+        }
+
+        .top-nav .search-icon {
+            position: absolute;
+            right: 20px;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        /* Video Feed */
+        .feed-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .feed {
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .feed::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Video Card */
+        .video-card {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .video-card video,
+        .video-card .video-placeholder {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-card .video-placeholder {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .video-card .video-placeholder .play-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        /* Gradient Overlays */
+        .video-card::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .video-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Video Info (Bottom Left) */
+        .video-info {
+            position: absolute;
+            bottom: 100px;
+            left: 16px;
+            right: 100px;
+            z-index: 10;
+            color: white;
+        }
+
+        .video-info .username {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .video-info .username .verified {
+            color: var(--secondary);
+            font-size: 14px;
+        }
+
+        .video-info .description {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            opacity: 0.95;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-info .music {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .video-info .music-icon {
+            animation: spin 4s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Sidebar Actions (Right) */
+        .sidebar {
+            position: absolute;
+            right: 12px;
+            bottom: 100px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+        }
+
+        .action-btn .icon {
+            width: 44px;
+            height: 44px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            transition: all 0.3s;
+        }
+
+        .action-btn.liked .icon {
+            background: rgba(254, 44, 85, 0.2);
+        }
+
+        .action-btn.liked .icon svg {
+            fill: var(--primary);
+            stroke: var(--primary);
+        }
+
+        .action-btn .count {
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        /* Profile Button in Sidebar */
+        .profile-btn {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .profile-btn img,
+        .profile-btn .avatar-placeholder {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid white;
+            object-fit: cover;
+        }
+
+        .profile-btn .avatar-placeholder {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .profile-btn .add-follow {
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border: 2px solid black;
+        }
+
+        /* Album Spinning Disc */
+        .album-disc {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            overflow: hidden;
+            animation: spin 6s linear infinite;
+            border: 4px solid rgba(0,0,0,0.3);
+            margin-top: 8px;
+        }
+
+        .album-disc img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Bottom Tab Bar */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 0 24px;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .bottom-nav .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            color: var(--gray);
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .bottom-nav .nav-item.active {
+            color: var(--light);
+        }
+
+        .bottom-nav .nav-item .nav-icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .bottom-nav .nav-item .plus-icon {
+            width: 36px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            position: relative;
+        }
+
+        .bottom-nav .nav-item .plus-icon::before,
+        .bottom-nav .nav-item .plus-icon::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--dark);
+            border-radius: 4px;
+            z-index: -1;
+        }
+
+        .bottom-nav .nav-item .plus-icon::before {
+            left: -4px;
+            transform: skewX(-8deg);
+        }
+
+        .bottom-nav .nav-item .plus-icon::after {
+            right: -4px;
+            transform: skewX(8deg);
+        }
+
+        /* Inbox Badge */
+        .badge {
+            position: absolute;
+            top: -2px;
+            right: -6px;
+            background: var(--primary);
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 10px;
+            border: 2px solid black;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: absolute;
+            bottom: 76px;
+            left: 16px;
+            right: 16px;
+            z-index: 10;
+            height: 2px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-bar .progress {
+            height: 100%;
+            background: white;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* Heart Animation */
+        .floating-heart {
+            position: absolute;
+            color: var(--primary);
+            font-size: 48px;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 50;
+            text-shadow: 0 2px 10px rgba(254, 44, 85, 0.5);
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-120px) scale(1.5);
+            }
+        }
+
+        /* Loading Spinner */
+        .loader {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            display: none;
+        }
+
+        .loader.active {
+            display: block;
+        }
+
+        .loader::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Responsive */
+        @media (min-width: 481px) {
+            body {
+                background: #111;
+            }
+            .app {
+                border-left: 1px solid #222;
+                border-right: 1px solid #222;
+            }
+        }
+
+        /* Double tap hint */
+        .tap-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            color: rgba(255,255,255,0.5);
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .video-card:first-child .tap-hint {
+            animation: showHint 3s ease-in-out 1s forwards;
+        }
+
+        @keyframes showHint {
+            0%, 100% { opacity: 0; }
+            20%, 80% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <!-- Top Navigation -->
+    <div class="top-nav">
+        <div class="tabs">
+            <div class="tab" onclick="switchTab('following')">Following</div>
+            <div class="tab active" onclick="switchTab('for-you')">For You</div>
+        </div>
+        <div class="search-icon">🔍</div>
+    </div>
+
+    <!-- Video Feed -->
+    <div class="feed-container">
+        <div class="feed" id="feed">
+            <!-- Videos will be injected here -->
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="setActiveNav(this)">
+            <span class="nav-icon">🏠</span>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" onclick="setActiveNav(this)">
+            <span class="nav-icon">🔍</span>
+            <span>Discover</span>
+        </div>
+        <div class="nav-item">
+            <div class="plus-icon">+</div>
+        </div>
+        <div class="nav-item" onclick="setActiveNav(this)">
+            <span class="nav-icon">💬</span>
+            <span>Inbox</span>
+            <span class="badge">3</span>
+        </div>
+        <div class="nav-item" onclick="setActiveNav(this)">
+            <span class="nav-icon">👤</span>
+            <span>Profile</span>
+        </div>
+    </div>
+
+    <div class="loader" id="loader"></div>
+</div>
+
+<script>
+    // Sample Data
+    const videos = [
+        {
+            id: 1,
+            username: "creative_studio",
+            verified: true,
+            avatar: "CS",
+            description: "Creating magic with code ✨ #coding #webdev #creative",
+            music: "Original Sound - creative_studio",
+            likes: "847.2K",
+            comments: "12.4K",
+            shares: "45.1K",
+            bookmarked: "23.8K",
+            color: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+            videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-abstract-technology-network-connections-27611-large.mp4"
+        },
+        {
+            id: 2,
+            username: "travel_daily",
+            verified: false,
+            avatar: "TD",
+            description: "Sunset in Bali hits different 🌅✨ #travel #bali #sunset",
+            music: "Sunset Lover - travel_daily",
+            likes: "1.2M",
+            comments: "34.1K",
+            shares: "89.3K",
+            bookmarked: "56.2K",
+            color: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+            videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4"
+        },
+        {
+            id: 3,
+            username: "foodie_life",
+            verified: true,
+            avatar: "FL",
+            description: "This pasta recipe changed my life 🍝 #food #cooking #pasta",
+            music: "Delicious - foodie_life",
+            likes: "2.5M",
+            comments: "67.8K",
+            shares: "156.3K",
+            bookmarked: "98.1K",
+            color: "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
+            videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-pouring-latte-art-into-a-cup-of-coffee-42566-large.mp4"
+        },
+        {
+            id: 4,
+            username: "fitness_guru",
+            verified: false,
+            avatar: "FG",
+            description: "Morning routine that actually works 💪 #fitness #gym #morning",
+            music: "Workout Mix - fitness_guru",
+            likes: "456.1K",
+            comments: "8.9K",
+            shares: "23.4K",
+            bookmarked: "12.6K",
+            color: "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)",
+            videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-woman-running-above-the-camera-on-a-running-track-32807-large.mp4"
+        },
+        {
+            id: 5,
+            username: "art_gallery",
+            verified: true,
+            avatar: "AG",
+            description: "Timelapse of my latest painting 🎨 #art #painting #timelapse",
+            music: "Creative Mind - art_gallery",
+            likes: "3.1M",
+            comments: "89.2K",
+            shares: "234.1K",
+            bookmarked: "145.3K",
+            color: "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
+            videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-ink-swirling-in-water-98-large.mp4"
+        }
+    ];
+
+    let currentVideoIndex = 0;
+    let likedVideos = new Set();
+
+    // Heart SVG
+    const heartSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+    const filledHeartSVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="#fe2c55" stroke="#fe2c55" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+
+    function renderFeed() {
+        const feed = document.getElementById('feed');
+        feed.innerHTML = videos.map((video, index) => `
+            <div class="video-card" data-index="${index}">
+                <div class="video-placeholder" style="background: ${video.color}">
+                    <div class="play-btn">▶</div>
+                    <p style="font-size: 12px; opacity: 0.7;">Video ${index + 1}</p>
+                </div>
+                
+                <div class="tap-hint">Double tap to like ❤️</div>
+
+                <div class="video-info">
+                    <div class="username">
+                        @${video.username}
+                        ${video.verified ? '<span class="verified">✓</span>' : ''}
+                    </div>
+                    <div class="description">${video.description}</div>
+                    <div class="music">
+                        <span class="music-icon">🎵</span>
+                        <span>${video.music}</span>
+                    </div>
+                </div>
+
+                <div class="sidebar">
+                    <div class="profile-btn">
+                        <div class="avatar-placeholder">${video.avatar}</div>
+                        <div class="add-follow">+</div>
+                    </div>
+
+                    <div class="action-btn like-btn ${likedVideos.has(video.id) ? 'liked' : ''}" onclick="toggleLike(this, ${video.id})">
+                        <div class="icon">${likedVideos.has(video.id) ? filledHeartSVG : heartSVG}</div>
+                        <span class="count">${video.likes}</span>
+                    </div>
+
+                    <div class="action-btn" onclick="showComments()">
+                        <div class="icon">💬</div>
+                        <span class="count">${video.comments}</span>
+                    </div>
+
+                    <div class="action-btn" onclick="shareVideo()">
+                        <div class="icon">↗️</div>
+                        <span class="count">${video.shares}</span>
+                    </div>
+
+                    <div class="action-btn" onclick="toggleBookmark(this)">
+                        <div class="icon">🔖</div>
+                        <span class="count">${video.bookmarked}</span>
+                    </div>
+
+                    <div class="album-disc">
+                        <div style="width:100%;height:100%;background:${video.color};border-radius:50%;"></div>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress" id="progress-${index}"></div>
+                </div>
+            </div>
+        `).join('');
+
+        setupInteractions();
+    }
+
+    function setupInteractions() {
+        const cards = document.querySelectorAll('.video-card');
+        
+        cards.forEach((card, index) => {
+            let lastTap = 0;
+            
+            card.addEventListener('click', (e) => {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                
+                if (tapLength < 300 && tapLength > 0) {
+                    // Double tap
+                    const likeBtn = card.querySelector('.like-btn');
+                    const videoId = videos[index].id;
+                    
+                    if (!likedVideos.has(videoId)) {
+                        toggleLike(likeBtn, videoId);
+                    }
+                    
+                    createFloatingHeart(e, card);
+                }
+                
+                lastTap = currentTime;
+            });
+        });
+
+        // Scroll observer for progress bars
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const index = parseInt(entry.target.dataset.index);
+                    currentVideoIndex = index;
+                    simulateProgress(index);
+                }
+            });
+        }, { threshold: 0.6 });
+
+        cards.forEach(card => observer.observe(card));
+    }
+
+    function createFloatingHeart(e, card) {
+        const heart = document.createElement('div');
+        heart.className = 'floating-heart';
+        heart.innerHTML = '❤️';
+        heart.style.left = (e.clientX - card.getBoundingClientRect().left - 24) + 'px';
+        heart.style.top = (e.clientY - card.getBoundingClientRect().top - 24) + 'px';
+        card.appendChild(heart);
+        
+        setTimeout(() => heart.remove(), 1000);
+    }
+
+    function toggleLike(btn, videoId) {
+        const isLiked = likedVideos.has(videoId);
+        const icon = btn.querySelector('.icon');
+        
+        if (isLiked) {
+            likedVideos.delete(videoId);
+            btn.classList.remove('liked');
+            icon.innerHTML = heartSVG;
+        } else {
+            likedVideos.add(videoId);
+            btn.classList.add('liked');
+            icon.innerHTML = filledHeartSVG;
+            
+            // Animate
+            btn.style.transform = 'scale(1.3)';
+            setTimeout(() => btn.style.transform = 'scale(1)', 200);
+        }
+    }
+
+    function toggleBookmark(btn) {
+        btn.classList.toggle('liked');
+        const icon = btn.querySelector('.icon');
+        if (btn.classList.contains('liked')) {
+            icon.innerHTML = '🔖';
+            icon.style.color = '#ffd700';
+        } else {
+            icon.innerHTML = '🔖';
+            icon.style.color = '';
+        }
+    }
+
+    function simulateProgress(index) {
+        // Reset all progress bars
+        document.querySelectorAll('.progress').forEach(p => p.style.width = '0%');
+        
+        let progress = 0;
+        const bar = document.getElementById(`progress-${index}`);
+        if (!bar) return;
+        
+        const interval = setInterval(() => {
+            progress += 0.5;
+            if (bar) bar.style.width = progress + '%';
+            
+            if (progress >= 100) {
+                clearInterval(interval);
+                // Auto scroll to next
+                if (index < videos.length - 1) {
+                    const nextCard = document.querySelector(`[data-index="${index + 1}"]`);
+                    if (nextCard) nextCard.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        }, 150);
+        
+        // Store interval to clear when scrolling away
+        window.currentProgressInterval = interval;
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        // Show loader briefly
+        const loader = document.getElementById('loader');
+        loader.classList.add('active');
+        
+        setTimeout(() => {
+            loader.classList.remove('active');
+            // Shuffle videos for "Following" vs "For You"
+            if (tab === 'following') {
+                videos.sort(() => Math.random() - 0.5);
+            }
+            renderFeed();
+            document.querySelector('.feed').scrollTop = 0;
+        }, 600);
+    }
+
+    function setActiveNav(el) {
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function showComments() {
+        alert('Comments section would open here 📱');
+    }
+
+    function shareVideo() {
+        if (navigator.share) {
+            navigator.share({
+                title: 'Check out this video!',
+                text: 'Amazing content on TikTok Clone',
+                url: window.location.href
+            });
+        } else {
+            alert('Share options would appear here 📤');
+        }
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        const feed = document.querySelector('.feed');
+        if (e.key === 'ArrowDown') {
+            feed.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
+        } else if (e.key === 'ArrowUp') {
+            feed.scrollBy({ top: -window.innerHeight, behavior: 'smooth' });
+        }
+    });
+
+    // Touch swipe support
+    let touchStartY = 0;
+    document.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+    });
+
+    document.addEventListener('touchend', (e) => {
+        const touchEndY = e.changedTouches[0].clientY;
+        const diff = touchStartY - touchEndY;
+        
+        if (Math.abs(diff) > 50) {
+            const feed = document.querySelector('.feed');
+            if (diff > 0) {
+                feed.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
+            } else {
+                feed.scrollBy({ top: -window.innerHeight, behavior: 'smooth' });
+            }
+        }
+    });
+
+    // Initialize
+    renderFeed();
+</script>
+
+</body>
+</html>
